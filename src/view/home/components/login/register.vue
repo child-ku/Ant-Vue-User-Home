@@ -40,6 +40,12 @@
                         </template>
                     </a-input>
                 </a-form-item>
+                <a-form-item
+                        name="captcha"
+                        :rules="[{ required: true, message: '请输入验证码!' }]"
+                >
+                    <Captcha v-model:value="formState.captcha" />
+                </a-form-item>
                 <a-space>
                     <a-form-item style="width: 270px;" name="code"
                                  :rules="[{required: codeRequired, message: '请输入验证码!' }]">
@@ -79,10 +85,11 @@
 import {UserOutlined, MessageOutlined, WechatOutlined} from "@ant-design/icons-vue";
 import {reactive, ref} from "vue";
 import {message} from "ant-design-vue";
+import Captcha from "@/components/Captcha.vue";
 
 export default {
     name: "RegisterAlert",
-    components: {UserOutlined, WechatOutlined, MessageOutlined},
+    components: {UserOutlined, WechatOutlined, MessageOutlined, Captcha},
     data() {
         return {
             visible: false
@@ -115,6 +122,7 @@ export default {
             username: '',
             code: '',
             remember: true,
+            captcha: '',
         });
         const fromRef = ref(null)  //用来保存上边a-form中的ref
         const codeRequired = ref(true)  //验证码默认为必填项，点击获取验证码时为非必填
