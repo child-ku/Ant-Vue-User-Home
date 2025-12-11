@@ -50,6 +50,12 @@
                         </template>
                     </a-input-password>
                 </a-form-item>
+                <a-form-item
+                        name="captcha"
+                        :rules="[{ required: true, message: '请输入验证码!' }]"
+                >
+                    <Captcha v-model:value="formState.captcha" />
+                </a-form-item>
                 <a-space v-if="smsLogin">
                     <a-form-item style="width: 270px;" name="code"
                                  :rules="[{required: codeRequired, message: '请输入验证码!' }]">
@@ -85,10 +91,11 @@
 import {LockOutlined, MessageOutlined, UserOutlined, WechatOutlined} from "@ant-design/icons-vue";
 import {reactive, ref} from "vue";
 import RegisterAlert from "@/view/home/components/login/register.vue";
+import Captcha from "@/components/Captcha.vue";
 
 export default {
     name: "LoginAlert",
-    components: {MessageOutlined, RegisterAlert, UserOutlined, LockOutlined, WechatOutlined},
+    components: {MessageOutlined, RegisterAlert, UserOutlined, LockOutlined, WechatOutlined, Captcha},
     methods: {},
     setup() {
         const fromRef = ref(null)  //用来保存上边a-form中的ref
@@ -138,6 +145,7 @@ export default {
             password: '',
             code: '',
             remember: true,
+            captcha: '',
         });
         //登录提交
         const onSubmit = () => {
@@ -146,6 +154,14 @@ export default {
             setTimeout(function () {
                 fromRef.value.validate().then((values) => {
                     console.log('Success:', values);
+                    // 测试账号验证
+                    if (values.username === 'admin' && values.password === 'admin') {
+                        console.log('测试账号登录成功');
+                        // 这里可以添加登录成功后的逻辑
+                    } else {
+                        console.log('账号或密码错误');
+                        // 这里可以添加登录失败后的逻辑
+                    }
                 }).catch((err) => {
                     console.log('Failed:', err);
                 });
