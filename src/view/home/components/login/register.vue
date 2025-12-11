@@ -7,6 +7,7 @@
             :footer="null"
             :destroyOnClose="true"
             width="428px"
+            ref="registerComponent"
     >
         <div class="w-100% flex flex-col select-none overflow-hidden">
             <div class="text-20px font-medium mb-16px">注册账号</div>
@@ -39,6 +40,19 @@
                             <UserOutlined style="color: rgba(0, 133, 249, 0.25)"/>
                         </template>
                     </a-input>
+                </a-form-item>
+                <a-form-item
+                        name="captcha"
+                        :rules="[{ required: true, message: '请输入验证码!' }]"
+                >
+                    <a-space>
+                        <a-input v-model:value="formState.captcha" placeholder="验证码" style="width: 220px;">
+                            <template #prefix>
+                                <SecurityScanOutlined style="color: rgba(0, 133, 249, 0.25)"></SecurityScanOutlined>
+                            </template>
+                        </a-input>
+                        <img :src="captchaUrl" @click="refreshCaptcha" style="width: 102px; height: 48px; cursor: pointer; border-radius: 8px;" alt="验证码">
+                    </a-space>
                 </a-form-item>
                 <a-space>
                     <a-form-item style="width: 270px;" name="code"
@@ -76,44 +90,30 @@
 </template>
 
 <script>
-import {UserOutlined, MessageOutlined, WechatOutlined} from "@ant-design/icons-vue";
+import {UserOutlined, MessageOutlined, WechatOutlined, SecurityScanOutlined} from "@ant-design/icons-vue";
 import {reactive, ref} from "vue";
 import {message} from "ant-design-vue";
 
 export default {
     name: "RegisterAlert",
-    components: {UserOutlined, WechatOutlined, MessageOutlined},
-    data() {
-        return {
-            visible: false
-        }
-
-    },
+    components: {UserOutlined, WechatOutlined, MessageOutlined, SecurityScanOutlined},
     emits: ['hideModal', 'showModal'],
-    methods: {
-        //弹窗显示
-        showModal() {
-            //关闭父级页面的弹窗
-            this.$emit('hideModal');
-            //显示自己的弹窗
-            this.visible = true;
-        },
-        //弹窗消失
-        hideModal() {
-            this.visible = false;
-        },
-        showLoginModal() {
-            //关闭自己的弹窗
-            this.hideModal();
-            //显示父级的登录弹窗
-            this.$emit('showModal');
-        },
-    },
-    setup() {
+    setup(props, { emit }) {
+        const visible = ref(false);
+
+        const hideModal = () => {
+            visible.value = false;
+        };
+
+        const showLoginModal = () => {
+            hideModal();
+            emit('showModal');
+        };
         //login
         const formState = reactive({
             username: '',
             code: '',
+            captcha: '',
             remember: true,
         });
         const fromRef = ref(null)  //用来保存上边a-form中的ref
@@ -121,6 +121,32 @@ export default {
         const clauseChecked = ref(false);
         const codeButton = ref(false);
         const codeButtonText = ref("获取验证码");
+        const captchaUrl = ref('');
+        
+        //刷新验证码
+        const refreshCaptcha = () => {
+            // 生成随机数作为验证码图片的参数，避免缓存
+            captchaUrl.value = `data:image/svg+xml;base64,${generateCaptcha()}`;
+        }
+
+        //生成简单的验证码图片（模拟）
+        const captchaText = ref('');
+        const generateCaptcha = () => {
+            // 这里只是生成一个简单的SVG作为验证码图片
+            // 实际项目中应该调用后端接口获取验证码图片
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            let text = '';
+            for (let i = 0; i < 4; i++) {
+                text += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            captchaText.value = text;
+            
+            const svg = `<svg width="102" height="48" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f5f5f5"/>
+                <text x="25" y="30" font-family="Arial" font-size="20" fill="#000">${text}</text>
+            </svg>`;
+            return btoa(svg);
+        }
         //设置消息的全局参数
         message.config({
             maxCount: 3,
@@ -135,6 +161,11 @@ export default {
             //设置200毫秒的延迟，避免上面的参数未生效时就触发验证
             setTimeout(function () {
                 fromRef.value.validate().then((values) => {
+                    // 验证验证码
+                    if (values.captcha !== captchaText.value) {
+                        message.error('验证码错误');
+                        return;
+                    }
                     console.log('Success:', values);
                 }).catch((err) => {
                     console.log('Failed:', err);
@@ -185,7 +216,17 @@ export default {
             return Promise.resolve();
         }
 
+
+
+        const showModal = () => {
+            visible.value = true;
+            refreshCaptcha();
+            emit('hideModal');
+        };
         return {
+            visible,
+            hideModal,
+            showLoginModal,
             formState,
             fromRef,
             onSubmit,
@@ -195,6 +236,10 @@ export default {
             codeButtonText,
             userNameCheck,
             clauseChecked,
+            captchaUrl,
+            refreshCaptcha,
+            showModal,
+            captchaText
         }
     }
 }

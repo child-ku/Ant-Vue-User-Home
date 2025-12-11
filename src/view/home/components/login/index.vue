@@ -50,6 +50,19 @@
                         </template>
                     </a-input-password>
                 </a-form-item>
+                <a-form-item v-if="!smsLogin"
+                             name="captcha"
+                             :rules="[{ required: true, message: '请输入验证码!' }]"
+                >
+                    <a-space>
+                        <a-input v-model:value="formState.captcha" placeholder="验证码" style="width: 220px;">
+                            <template #prefix>
+                                <SecurityScanOutlined style="color: rgba(0, 133, 249, 0.25)"></SecurityScanOutlined>
+                            </template>
+                        </a-input>
+                        <img :src="captchaUrl" @click="refreshCaptcha" style="width: 102px; height: 48px; cursor: pointer; border-radius: 8px;" alt="验证码">
+                    </a-space>
+                </a-form-item>
                 <a-space v-if="smsLogin">
                     <a-form-item style="width: 270px;" name="code"
                                  :rules="[{required: codeRequired, message: '请输入验证码!' }]">
@@ -82,13 +95,14 @@
 </template>
 
 <script>
-import {LockOutlined, MessageOutlined, UserOutlined, WechatOutlined} from "@ant-design/icons-vue";
+import {LockOutlined, MessageOutlined, UserOutlined, WechatOutlined, SecurityScanOutlined} from "@ant-design/icons-vue";
 import {reactive, ref} from "vue";
+import {message} from "ant-design-vue";
 import RegisterAlert from "@/view/home/components/login/register.vue";
 
 export default {
     name: "LoginAlert",
-    components: {MessageOutlined, RegisterAlert, UserOutlined, LockOutlined, WechatOutlined},
+    components: {MessageOutlined, RegisterAlert, UserOutlined, LockOutlined, WechatOutlined, SecurityScanOutlined},
     methods: {},
     setup() {
         const fromRef = ref(null)  //用来保存上边a-form中的ref
@@ -99,14 +113,42 @@ export default {
         const codeRequired = ref(true);//验证码默认为必填项，点击获取验证码时为非必填
         const loginType = ref("验证码");
         const codeButtonText = ref("获取验证码");
+        const captchaUrl = ref('');
+        
         const showModal = () => {
             visible.value = true;
+            refreshCaptcha();
         };
         const hideModal = () => {
             visible.value = false;
             fromRef.value.resetFields();
         };
         //end
+
+        //刷新验证码
+        const refreshCaptcha = () => {
+            // 生成随机数作为验证码图片的参数，避免缓存
+            captchaUrl.value = `data:image/svg+xml;base64,${generateCaptcha()}`;
+        }
+
+        //生成简单的验证码图片（模拟）
+        const captchaText = ref('');
+        const generateCaptcha = () => {
+            // 这里只是生成一个简单的SVG作为验证码图片
+            // 实际项目中应该调用后端接口获取验证码图片
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            let text = '';
+            for (let i = 0; i < 4; i++) {
+                text += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            captchaText.value = text;
+            
+            const svg = `<svg width="102" height="48" xmlns="http://www.w3.org/2000/svg">
+                <rect width="100%" height="100%" fill="#f5f5f5"/>
+                <text x="25" y="30" font-family="Arial" font-size="20" fill="#000">${text}</text>
+            </svg>`;
+            return btoa(svg);
+        }
 
         const showSms = () => {
             smsLogin.value = !smsLogin.value;
@@ -137,6 +179,7 @@ export default {
             username: '',
             password: '',
             code: '',
+            captcha: '',
             remember: true,
         });
         //登录提交
@@ -145,6 +188,17 @@ export default {
             //设置200毫秒的延迟，避免上面的参数未生效时就触发验证
             setTimeout(function () {
                 fromRef.value.validate().then((values) => {
+                    // 验证验证码
+                    if (!smsLogin.value && values.captcha !== captchaText.value) {
+                        message.error('验证码错误');
+                        return;
+                    }
+                    // 测试账号验证
+                    if (values.username === 'admin' && values.password === 'admin') {
+                        message.success('登录成功');
+                        // 跳转到首页或其他页面
+                        return;
+                    }
                     console.log('Success:', values);
                 }).catch((err) => {
                     console.log('Failed:', err);
@@ -197,6 +251,9 @@ export default {
             codeRequired,
             codeButtonText,
             userNameCheck,
+            captchaUrl,
+            refreshCaptcha,
+            captchaText
         }
     }
 }
